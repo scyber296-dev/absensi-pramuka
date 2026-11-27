@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#123d2b">
+<title>Absensi Pramuka</title>
+<style>
+:root{--green:#174b35;--green2:#236746;--gold:#f4c95d;--ink:#183126;--muted:#68786f;--line:#dce7df}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;background:linear-gradient(145deg,#edf5ef,#f8f6ed);color:var(--ink);min-height:100vh;padding:28px 16px}
+.wrap{max-width:760px;margin:auto}.hero{background:linear-gradient(120deg,#123d2b,#28734c);color:white;border-radius:24px;padding:28px 30px;position:relative;overflow:hidden;box-shadow:0 16px 38px #174b3526}
+.hero:after{content:"⚜";position:absolute;right:24px;top:-25px;font-size:150px;color:#ffffff12}
+.eyebrow{font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#f5d77e;font-weight:800}.hero h1{margin:8px 0;font-size:clamp(27px,5vw,38px)}.hero p{margin:0;color:#e0eee4;max-width:500px;line-height:1.5}
+.panel{background:white;border:1px solid #e6eee8;border-radius:22px;padding:26px;margin-top:18px;box-shadow:0 10px 30px #1831260c}
+h2{font-size:19px;margin:0 0 20px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.field{display:flex;flex-direction:column;gap:7px}.full{grid-column:1/-1}label{font-size:13px;font-weight:750;color:#345344}input,select,textarea{width:100%;border:1px solid var(--line);border-radius:12px;padding:13px 14px;font:inherit;color:var(--ink);background:#fbfdfb;outline:none}input:focus,select:focus,textarea:focus{border-color:#36845a;box-shadow:0 0 0 3px #36845a1a}textarea{resize:vertical;min-height:82px}
+.radios{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.choice{border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center;font-size:14px;font-weight:700;cursor:pointer}.choice input{width:auto;margin:0 5px 0 0;accent-color:var(--green)}.choice:has(input:checked){background:#edf7ef;border-color:#43845d;color:var(--green)}
+button{width:100%;border:0;border-radius:13px;padding:15px;background:var(--green);color:white;font-weight:800;font-size:16px;cursor:pointer;margin-top:20px}button:hover{background:var(--green2)}button:disabled{opacity:.6;cursor:wait}
+.note{font-size:12px;color:var(--muted);line-height:1.5;margin-top:14px}.status{display:none;padding:12px 14px;border-radius:12px;margin-top:14px;font-size:14px}.status.ok{display:block;background:#e9f7ed;color:#205b36}.status.err{display:block;background:#fff0ed;color:#a13d2e}
+footer{text-align:center;color:#75847a;font-size:12px;padding:20px}
+@media(max-width:560px){.grid{grid-template-columns:1fr}.full{grid-column:auto}.panel{padding:20px}.hero{padding:24px}.radios{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="hero">
+ <div class="eyebrow">Gerakan Pramuka</div>
+ <h1>Absensi Kegiatan</h1>
+ <p>Catat kehadiran anggota dengan mudah. Data absensi akan dikirim ke Google Spreadsheet.</p>
+</header>
+<main class="panel">
+ <h2>Formulir Kehadiran Anggota</h2>
+ <form id="attendanceForm">
+  <div class="grid">
+   <div class="field full"><label for="nama">Nama lengkap *</label><input id="nama" name="nama" required maxlength="100" placeholder="Masukkan nama lengkap"></div>
+   <div class="field"><label for="pangkalan">Pangkalan / Gugus Depan *</label><input id="pangkalan" name="pangkalan" required placeholder="Nama sekolah/pangkalan"></div>
+   <div class="field"><label for="regu">Regu *</label><input id="regu" name="regu" required placeholder="Contoh: Elang / Melati"></div>
+   <div class="field"><label for="kelas">Kelas *</label><input id="kelas" name="kelas" required placeholder="Contoh: VIII A"></div>
+   <div class="field"><label for="kegiatan">Nama kegiatan *</label><input id="kegiatan" name="kegiatan" required placeholder="Contoh: Latihan rutin"></div>
+   <div class="field full"><label>Status kehadiran *</label>
+    <div class="radios">
+     <label class="choice"><input type="radio" name="status" value="Hadir" checked> Hadir</label>
+     <label class="choice"><input type="radio" name="status" value="Izin"> Izin</label>
+     <label class="choice"><input type="radio" name="status" value="Sakit"> Sakit</label>
+    </div>
+   </div>
+   <div class="field full"><label for="keterangan">Keterangan (opsional)</label><textarea id="keterangan" name="keterangan" maxlength="500" placeholder="Tambahkan keterangan jika diperlukan"></textarea></div>
+  </div>
+  <button id="submitBtn" type="submit">Kirim Absensi</button>
+  <div id="message" class="status" role="status" aria-live="polite"></div>
+ </form>
+ <p class="note">* Wajib diisi. Waktu absensi dicatat otomatis oleh sistem. Pastikan data sudah benar sebelum dikirim.</p>
+</main>
+<footer>Absensi Pramuka • Sistem pencatatan kehadiran</footer>
+</div>
+<script>
+/*
+  GANTI URL_DI_SINI dengan URL Web App Google Apps Script yang berakhiran /exec.
+  Petunjuk pemasangan tersedia bersama file Code.gs.
+*/
+const SCRIPT_URL = "URL_DI_SINI";
+
+const form = document.getElementById("attendanceForm");
+const button = document.getElementById("submitBtn");
+const message = document.getElementById("message");
+
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (SCRIPT_URL === "URL_DI_SINIhttps://script.google.com/macros/s/AKfycbw_pgRR9nG42lpHr-MtUyLAfHlQFdd1U1o7NmY49p43du3B_m3_ooTqL6QS7swdsMBK/exec") {
+    showMessage("Aplikasi belum terhubung. Atur SCRIPT_URL sesuai petunjuk pemasangan.", false);
+    return;
+  }
+  const data = Object.fromEntries(new FormData(form).entries());
+  data.clientTimestamp = new Date().toISOString();
+  button.disabled = true;
+  button.textContent = "Mengirim...";
+  message.className = "status";
+  message.textContent = "";
+  try {
+    // no-cors digunakan karena Apps Script Web App tidak menyediakan CORS untuk fetch biasa.
+    // Status sukses berarti permintaan terkirim, bukan verifikasi isi spreadsheet dari browser.
+    await fetch(SCRIPT_URL, {
+      method: "POST",
+      mode: "no-cors",
+      headers: {"Content-Type": "application/x-www-form-urlencoded;charset=UTF-8"},
+      body: new URLSearchParams(data).toString()
+    });
+    showMessage("Absensi telah dikirim. Terima kasih!", true);
+    form.reset();
+  } catch (error) {
+    showMessage("Pengiriman gagal. Periksa koneksi internet atau hubungi pembina.", false);
+  } finally {
+    button.disabled = false;
+    button.textContent = "Kirim Absensi";
+  }
+});
+function showMessage(text, success) {
+  message.textContent = text;
+  message.className = "status " + (success ? "ok" : "err");
+}
+</script>
+</body>
+</html>
